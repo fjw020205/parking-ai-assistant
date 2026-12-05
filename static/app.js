@@ -576,9 +576,11 @@
         }).then(function (result) {
           busy = false;
           voiceBtn.disabled = false;
+          var nowMs = (window.performance && performance.now) ? performance.now() : Date.now();
+          var totalMs = Math.round(nowMs - startedAt);
           if (window.console && console.info) {
-            var nowMs = (window.performance && performance.now) ? performance.now() : Date.now();
-            console.info('asr total=' + Math.round(nowMs - startedAt) + 'ms server=' +
+            console.info('asr total=' + totalMs + 'ms upload=' +
+              (result.data && result.data.upload_ms) + 'ms server=' +
               (result.data && result.data.elapsed_ms) + 'ms bytes=' + wav.byteLength);
           }
           if (!result.ok) {
@@ -593,7 +595,7 @@
           input.value = input.value ? input.value + ' ' + text : text;
           input.focus();
           updateCount();
-          hint.textContent = '已识别文字，请确认后发送';
+          hint.textContent = '已识别（' + (totalMs / 1000).toFixed(1) + ' 秒），请确认后发送';
         }).catch(function (err) {
           if (window.console && console.warn) console.warn('asr failed:', err);
           busy = false;

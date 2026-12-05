@@ -101,7 +101,7 @@ def load_settings() -> Settings:
         embedding_min_score=_env_float("PARKING_EMBEDDING_MIN_SCORE", 0.5),
         backup_interval_hours=_env_int("PARKING_BACKUP_INTERVAL_HOURS", 24),
         backup_keep=_env_int("PARKING_BACKUP_KEEP", 7),
-        version="1.1.0",
+        version="1.2.0",
     )
 
 
