@@ -1,0 +1,6 @@
+[lint]
+# 降级路径必须兜住所有异常，FastAPI 的 File(...) 是官方写法，sqlite3.Row 不支持 dict 式 in 判断
+ignore = ["BLE001", "B008", "SIM118"]
+
+[lint.per-file-ignores]
+"tests/*" = ["UP012"]

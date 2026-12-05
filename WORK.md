@@ -1,0 +1,59 @@
+# WORK.md · 智慧停车 AI 运营助手（一期）
+
+## 一、项目是什么
+
+面向停车运营人员与车主的 H5 智能助手：知识库问答（带出处）、空位/营收查询、投诉工单。技术栈：Python 3.12 + FastAPI + 原生 H5 + SQLite + jieba/BM25 + fastmcp（HTTP）。
+
+## 二、怎么跑、怎么测
+
+```powershell
+# 启动 MCP 工具服务（127.0.0.1:8765/mcp）
+python scripts/run_mcp.py
+
+# 启动 Web（另开终端，127.0.0.1:8000）
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+
+# 跑全部测试
+python -m pytest tests -q
+
+# 只跑单个测试
+python -m pytest tests/test_chat.py::test_multi_turn_pronoun_uses_last_lot -q
+
+# 风格检查 / 一键自动检查
+python -m ruff check app scripts tests parking_assistant.py
+python scripts/check_all.py
+```
+
+## 三、这个项目要做到什么程度（定级）
+
+**T1**（公网演示 + 共享口令，无真实账号体系）；叠加 **M**（运行时可切换真实大模型，默认 Mock）。一期不允许裁剪范围，24 条验收全部交付。
+
+## 四、不许动的文件和目录
+
+- `data/`：运行期数据库与备份，不提交、不手工改。
+- `data/backups/`：恢复用，只通过备份任务写入。
+- 不要用多个 Web 实例共用同一个 `parking.db`（SQLite 单写）。
+- 不改 `parking_assistant.py` 中原有 5 个工具的行为，只在末尾追加工具。
+
+## 五、数字（先估，跑起来再改）
+
+- 同时使用人数：目标 20 并发以内，单实例。
+- 单次请求耗时上限：模型 20 秒、MCP 工具 10 秒，超时走友好提示。
+- 每月接口费用预算：一期 0（Mock 模型）；接真实模型后按 token 另算。
+- 每条回复长度上限：用户输入 2000 字；知识库片段每条约 220 字。
+- 知识库：≤50 份文档，单文件 ≤10MB，仅 UTF-8 的 `.md/.txt`。
+
+## 六、本项目的自动检查
+
+| 要求 | 落地命令 |
+|---|---|
+| 密钥拦截 | `python scripts/check_secrets.py` |
+| 检查全绿 | `python scripts/check_tests.py`（ruff + pytest） |
+| 越界提示 | `python scripts/check_scope.py`（解析 spec.md 任务卡范围） |
+| 一键执行 | `python scripts/check_all.py` |
+| 数据库迁移 | 一期不做迁移脚本（T1 欠债），表结构变更需人工处理并备份 |
+| 权限校验 | 所有业务接口经 `auth.authed`；`tests/test_*` 中有未登录 401 用例 |
+
+## 七、这个项目反复踩过的坑
+
+见 [problem.md](problem.md)：PowerShell 中文 JSON 编码、375px 视口测量方式、审计条数边界、冻结配置的测试写法、任务卡范围与文档同步。

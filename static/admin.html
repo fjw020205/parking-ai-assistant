@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e8a4f">
+  <title>管理页 · 智慧停车 AI 助手</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body data-page="admin">
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-brand"><span class="brand-mark" aria-hidden="true">P</span><span class="header-title">智慧停车 AI 助手</span></div>
+      <nav class="header-nav">
+        <a href="/">对话</a>
+        <a href="/admin" class="active">管理页</a>
+      </nav>
+      <div class="header-spacer"></div>
+      <span class="demo-badge" id="demo-badge" hidden>演示模式</span>
+      <button class="btn btn-ghost" type="button" id="logout-btn">退出</button>
+    </header>
+
+    <main class="admin-main">
+      <div class="tabs" role="tablist">
+        <button class="tab active" type="button" data-tab="tickets" role="tab">工单</button>
+        <button class="tab" type="button" data-tab="kb" role="tab">知识库</button>
+        <button class="tab" type="button" data-tab="audit" role="tab">工具审计</button>
+      </div>
+
+      <section class="panel" id="panel-tickets">
+        <div class="panel-head">
+          <h3>投诉工单</h3>
+          <span class="spacer"></span>
+          <label class="muted" for="ticket-status">状态</label>
+          <select id="ticket-status" style="width:130px">
+            <option value="">全部</option>
+            <option value="待处理">待处理</option>
+            <option value="处理中">处理中</option>
+            <option value="已完结">已完结</option>
+          </select>
+          <button class="btn btn-sm" type="button" id="ticket-refresh">刷新</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>工单号</th><th>类型</th><th>摘要</th><th>状态</th><th>创建时间</th><th>操作</th></tr></thead>
+            <tbody id="ticket-body"><tr><td colspan="6" class="muted">加载中…</td></tr></tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <span id="ticket-summary"></span>
+          <span class="spacer"></span>
+          <button class="btn btn-sm" type="button" id="ticket-prev">上一页</button>
+          <span id="ticket-page"></span>
+          <button class="btn btn-sm" type="button" id="ticket-next">下一页</button>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-kb" hidden>
+        <div class="panel-head">
+          <h3>知识库文档</h3>
+          <span class="spacer"></span>
+          <span class="upload-hint">支持 .md / .txt，单个不超过 10MB</span>
+          <input type="file" id="kb-file" class="file-input" accept=".md,.txt">
+          <button class="btn btn-sm btn-primary" type="button" id="kb-upload-btn">上传文档</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>文件名</th><th>标题</th><th>大小</th><th>分块数</th><th>上传时间</th><th>操作</th></tr></thead>
+            <tbody id="kb-body"><tr><td colspan="6" class="muted">加载中…</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-audit" hidden>
+        <div class="panel-head">
+          <h3>工具调用审计</h3>
+          <span class="spacer"></span>
+          <span class="upload-hint">最近 200 条</span>
+          <button class="btn btn-sm" type="button" id="audit-refresh">刷新</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>时间</th><th>会话</th><th>工具</th><th>参数</th><th>状态</th><th>耗时</th></tr></thead>
+            <tbody id="audit-body"><tr><td colspan="6" class="muted">加载中…</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="disclaimer-bar">AI 回答仅供参考，以官方文件为准</footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e8a4f">
+  <title>智慧停车 AI 助手</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body data-page="chat">
+  <div class="app-shell">
+    <header class="app-header">
+      <button class="btn btn-ghost menu-btn" type="button" id="menu-btn" aria-label="打开会话列表">☰</button>
+      <div class="header-brand"><span class="brand-mark" aria-hidden="true">P</span><span class="header-title">智慧停车 AI 助手</span></div>
+      <nav class="header-nav">
+        <a href="/" class="active">对话</a>
+        <a href="/admin">管理页</a>
+      </nav>
+      <div class="header-spacer"></div>
+      <span class="demo-badge" id="demo-badge" hidden>演示模式</span>
+      <button class="btn btn-ghost" type="button" id="logout-btn">退出</button>
+    </header>
+
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-head">
+        <button class="btn btn-block" type="button" id="new-chat-btn">＋ 新建会话</button>
+      </div>
+      <div class="session-list" id="session-list"></div>
+    </aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+
+    <main class="chat-main">
+      <div class="messages" id="messages" aria-live="polite"></div>
+      <div class="composer">
+        <div class="composer-row">
+          <textarea id="message-input" rows="1" maxlength="2000"
+                    placeholder="输入问题，如：中央广场停车场怎么收费" aria-label="消息输入框"></textarea>
+          <button class="icon-btn" type="button" id="voice-btn" aria-label="语音输入" title="语音输入">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <rect x="9" y="3" width="6" height="11" rx="3"></rect>
+              <path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path>
+            </svg>
+          </button>
+          <button class="send-btn" type="button" id="send-btn" aria-label="发送">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 12l16-8-6 16-2.5-6.5L4 12z"></path>
+            </svg>
+          </button>
+        </div>
+        <div class="composer-hint">
+          <span id="composer-hint">Enter 发送，Shift+Enter 换行</span>
+          <span id="char-count">0/2000</span>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <footer class="disclaimer-bar">AI 回答仅供参考，以官方文件为准</footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

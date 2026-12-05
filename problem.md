@@ -1,0 +1,48 @@
+# problem.md · 智慧停车 AI 运营助手
+
+按时间倒序，最新在最上面。
+
+## 2026-12-05 · 任务卡允许文件与实际交付不一致
+
+- 编号：P-005 ｜ 类别：需求/文档 ｜ 状态：已解决
+- 现象：spec.md 卡 7 只列了 `app/backup.py`、`scripts/`、文档等，实际还新增了 `app/lots.py`、`app/__init__.py`、`tests/conftest.py`、`tests/test_backup.py`、依赖清单与 `ruff.toml`，越界检查无法通过。
+- 原因：任务卡是开工前写的，拆卡时没有把测试夹具与依赖清单算进范围。
+- 处理：补齐卡 7 的允许改动清单，并让 `scripts/check_scope.py` 直接解析 spec.md，范围与文档保持同一份来源。
+- 预防：加进自动检查 —— `check_all.py` 每次执行越界检查，文档与实际不一致会直接失败。
+- 版本节点：v1.0.0
+
+## 2026-12-05 · 模型超时用例因冻结配置报错
+
+- 编号：P-004 ｜ 类别：实现/测试 ｜ 状态：已解决
+- 现象：`test_model_timeout_returns_friendly_message` 抛 `FrozenInstanceError: cannot assign to field 'llm_timeout'`。
+- 原因：`Settings` 是 `frozen=True` 的 dataclass，测试直接 monkeypatch 字段不合法；且原写法把 `answer_with_timeout` 整个替换掉，没有覆盖真实超时分支。
+- 处理：改为 monkeypatch `llm.get_provider` 返回慢 Provider，并替换模块级 `llm.settings` 为只含 `llm_timeout` 的简单对象，让 `asyncio.wait_for` 真实触发。
+- 预防：加进测试用例 —— 超时、工具失败两条降级路径都有独立用例，且断言回复等于固定友好文案。
+- 版本节点：v1.0.0
+
+## 2026-12-05 · 375px 视口无法用浏览器自动化设置
+
+- 编号：P-003 ｜ 类别：验证/工具 ｜ 状态：已解决
+- 现象：浏览器自动化工具不支持设置 375×812 视口，移动端验收缺少运行时数据。
+- 原因：工具能力限制（仅窗口级截图，不能改视口尺寸）。
+- 处理：写同源 iframe 探针页面加载对话页，读取 `scrollWidth`、输入框与发送按钮右边界、免责声明底边；测量后删除探针。
+- 预防：加进验证记录 —— 移动端结论必须附运行时测量值，不能只写“看起来正常”；探针类临时文件用完即删。
+- 版本节点：v1.0.0
+
+## 2026-12-05 · 审计条数参数返回 422
+
+- 编号：P-002 ｜ 类别：实现 ｜ 状态：已解决
+- 现象：`/api/audit?limit=9999` 返回 422，用例期望 200 并自动截断到 500。
+- 原因：`Query(le=500)` 把上限做成硬校验，与“超额自动截断”的约定冲突。
+- 处理：改为 `Query(200, ge=1)`，由 `recent()` 内部统一截断到 500。
+- 预防：加进测试用例 —— 保留 `limit=9999` 与 `limit=0` 两个边界断言。
+- 版本节点：v1.0.0
+
+## 2026-12-05 · PowerShell 发送中文 JSON 出现乱码
+
+- 编号：P-001 ｜ 类别：环境/验证 ｜ 状态：已解决
+- 现象：用 `Invoke-RestMethod` 联调时，服务端收到乱码，所有问题都走兜底。
+- 原因：PowerShell 5 默认按本地编码发送 JSON，未声明 UTF-8。
+- 处理：改用 `[System.Text.Encoding]::UTF8.GetBytes(...)` 并显式指定 `application/json; charset=utf-8`；端到端验证改用 Python httpx 脚本。
+- 预防：写进规则（部署说明与验证记录注明“联调用 UTF-8 客户端”）；端到端验证统一用 Python 脚本，不再用 PowerShell 发中文 JSON。
+- 版本节点：v1.0.0

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>智慧停车 AI 助手 · 登录</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body data-page="login">
+  <main class="login-wrap">
+    <section class="login-card">
+      <div class="brand-mark" aria-hidden="true">P</div>
+      <h1 class="login-title">智慧停车 AI 助手</h1>
+      <p class="muted">请输入访问口令进入</p>
+      <form id="login-form" class="login-form" novalidate>
+        <label class="sr-only" for="code">访问口令</label>
+        <input id="code" name="code" type="password" inputmode="text" autocomplete="current-password"
+               placeholder="访问口令" maxlength="64" required>
+        <button class="btn btn-primary btn-block" type="submit" id="login-btn">进入</button>
+      </form>
+      <p id="login-hint" class="hint" role="alert" aria-live="polite"></p>
+    </section>
+    <footer class="disclaimer-bar">AI 回答仅供参考，以官方文件为准</footer>
+  </main>
+  <script>
+    (function () {
+      var form = document.getElementById('login-form');
+      var input = document.getElementById('code');
+      var hint = document.getElementById('login-hint');
+      var button = document.getElementById('login-btn');
+
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        var code = input.value.trim();
+        if (!code) {
+          hint.textContent = '请输入访问口令';
+          input.focus();
+          return;
+        }
+        button.disabled = true;
+        hint.textContent = '';
+        fetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code: code })
+        }).then(function (resp) {
+          return resp.json().then(function (body) { return { status: resp.status, body: body }; });
+        }).then(function (result) {
+          if (result.status === 200) {
+            window.location.href = '/';
+            return;
+          }
+          hint.textContent = result.body.detail || '登录失败，请重试';
+          input.select();
+        }).catch(function () {
+          hint.textContent = '网络异常，请稍后重试';
+        }).finally(function () {
+          button.disabled = false;
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
