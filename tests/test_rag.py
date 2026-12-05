@@ -32,3 +32,29 @@ def test_long_section_is_split():
     chunks = rag.split_chunks(content, max_len=120)
     assert len(chunks) > 1
     assert all(len(chunk) <= 240 for chunk in chunks)
+
+
+def test_vector_recall_for_colloquial_query(monkeypatch):
+    """BM25 只命中“道闸”一个词时，向量仍能召回同义问法。"""
+    rag.rebuild_index()
+    target = next(
+        index for index, item in enumerate(rag._index) if "道闸无法抬杆" in item["content"]
+    )
+    vectors = [[0.0, 1.0] for _ in rag._index]
+    vectors[target] = [1.0, 0.0]
+    monkeypatch.setattr(rag, "_vectors", vectors)
+    monkeypatch.setattr(rag.embedder, "embed_query", lambda query: [1.0, 0.0])
+
+    hits = rag.retrieve("道闸抬不了杆怎么办")
+
+    assert hits
+    assert "道闸" in hits[0].content
+
+
+def test_vector_below_threshold_returns_empty(monkeypatch):
+    """向量相似度低于阈值且 BM25 无命中时，仍走兜底。"""
+    rag.rebuild_index()
+    monkeypatch.setattr(rag, "_vectors", [[0.0, 1.0] for _ in rag._index])
+    monkeypatch.setattr(rag.embedder, "embed_query", lambda query: [1.0, 0.0])
+
+    assert rag.retrieve("今天天气怎么样") == []

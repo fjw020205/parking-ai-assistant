@@ -17,6 +17,8 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 浏览器打开 <http://127.0.0.1:8000>，输入访问口令 `demo2026`（演示默认值）。
 
+首次启动会加载本地向量模型 `BAAI/bge-small-zh-v1.5`（约 95MB，缓存在用户目录）；国内网络可先设置 `$env:HF_ENDPOINT="https://hf-mirror.com"`。不想下载或离线部署时设 `PARKING_EMBEDDING=off`，检索自动退回纯 BM25。
+
 公网演示用临时隧道指向 8000 端口，例如：
 
 ```powershell
@@ -28,7 +30,7 @@ cloudflared tunnel --url http://127.0.0.1:8000
 ## 怎么测
 
 ```powershell
-python -m pytest tests -q                                     # 49 项单元/接口测试
+python -m pytest tests -q                                     # 51 项单元/接口测试
 python -m ruff check app scripts tests parking_assistant.py   # 风格检查
 python scripts/check_all.py                                   # 密钥扫描 + 越界检查 + 风格与测试
 ```
@@ -49,4 +51,4 @@ python scripts/check_all.py                                   # 密钥扫描 + �
 2. **演示模式回答偏模板化**：未配置 `PARKING_LLM_PROVIDER=openai` 和密钥时使用 Mock 模型，回答质量弱于真实模型，页面会显示“演示模式”。
 3. **隧道与语音**：临时隧道域名每天变化，且非 HTTPS 时浏览器不给麦克风；演示前先实测。
 4. **SQLite 单写**：同时写入过多会等待；一期按 20 并发以内设计，不要多实例共用同一数据库文件。
-5. **知识库检索**：占位文档换成甲方真实文档后，需要重新核对收费类问题的命中效果。
+5. **知识库检索**：占位文档换成甲方真实文档后，需要重新核对收费类问题的命中效果；向量模型加载失败会自动退回 BM25，此时口语化问法命中率会下降，日志里搜“检索退化为 BM25”可确认。

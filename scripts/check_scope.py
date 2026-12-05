@@ -18,6 +18,7 @@ SKIP_DIRS = {
     "__pycache__",
     ".pytest_cache",
     ".ruff_cache",
+    ".trae-html-share-packages",
     "node_modules",
     "data",
 }

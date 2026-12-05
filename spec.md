@@ -215,7 +215,7 @@
 2. 静态检查与测试：风格检查 + 单元测试，任一失败不允许合并。
 3. 越界检查：对照任务卡声明的文件清单核对改动范围，越界需说明。
 
-## 六、任务卡（7 张，按顺序实现）
+## 六、任务卡（7 张一期 + 1 张 v1.1.0 增补）
 
 ### 卡 1 项目骨架与访问控制
 - 范围：FastAPI 骨架、配置、SQLite 初始化、口令登录、退出、免责声明、健康检查。
@@ -251,6 +251,11 @@
 - 范围：备份清理、移动端适配、三条自动检查脚本、部署说明、测试报告、验证记录、problem.md、WORK.md 收尾。
 - 允许改动：app/backup.py、app/lots.py、app/__init__.py、scripts/、docs/、tests/conftest.py、tests/test_backup.py、README.md、problem.md、WORK.md、spec.md、1.md、ruff.toml、requirements.txt、requirements-dev.txt。
 - 验收：验收清单 22、23 通过；文档齐全；三条自动检查可执行。
+
+### 卡 8（v1.1.0 增补）知识库混合检索
+- 范围：本地向量模型、BM25 + 向量 RRF 融合、相似度阈值、模型不可用时降级、评测问题集。
+- 允许改动：app/rag.py、app/embedder.py、app/config.py、requirements.txt、tests/test_rag.py、tests/conftest.py、scripts/eval_llm.py、scripts/check_scope.py、docs/、README.md、WORK.md、problem.md、spec.md、.gitignore。
+- 验收：20 条问题集 Mock 与真实模型均 20/20；51 项测试通过；模型不可用时自动退回 BM25。
 
 ## 七、风险与假设
 

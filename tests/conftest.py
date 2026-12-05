@@ -15,6 +15,7 @@ _TEST_DATA = Path(tempfile.mkdtemp(prefix="parking_test_"))
 os.environ["PARKING_DATA_DIR"] = str(_TEST_DATA)
 os.environ["PARKING_ACCESS_CODE"] = "test-code"
 os.environ["PARKING_LLM_PROVIDER"] = "mock"
+os.environ["PARKING_EMBEDDING"] = "off"  # 单测不下载模型，混合检索用假向量单独验证
 os.environ["PARKING_MCP_URL"] = "http://127.0.0.1:1/mcp"  # 默认不可达，测试按需打桩
 
 import pytest

@@ -49,6 +49,9 @@ class Settings:
     llm_base_url: str
     llm_model: str
     llm_timeout: float
+    embedding_enabled: bool
+    embedding_model: str
+    embedding_min_score: float
     backup_interval_hours: int
     backup_keep: int
     version: str
@@ -79,9 +82,12 @@ def load_settings() -> Settings:
         llm_base_url=os.getenv("PARKING_LLM_BASE_URL", "https://api.openai.com/v1").rstrip("/"),
         llm_model=os.getenv("PARKING_LLM_MODEL", "gpt-4o-mini"),
         llm_timeout=_env_float("PARKING_LLM_TIMEOUT", 20.0),
+        embedding_enabled=_env_bool("PARKING_EMBEDDING", True),
+        embedding_model=os.getenv("PARKING_EMBEDDING_MODEL", "BAAI/bge-small-zh-v1.5"),
+        embedding_min_score=_env_float("PARKING_EMBEDDING_MIN_SCORE", 0.5),
         backup_interval_hours=_env_int("PARKING_BACKUP_INTERVAL_HOURS", 24),
         backup_keep=_env_int("PARKING_BACKUP_KEEP", 7),
-        version="1.0.0",
+        version="1.1.0",
     )
 
 

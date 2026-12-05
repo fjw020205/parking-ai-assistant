@@ -2,7 +2,7 @@
 
 ## 一、项目是什么
 
-面向停车运营人员与车主的 H5 智能助手：知识库问答（带出处）、空位/营收查询、投诉工单。技术栈：Python 3.12 + FastAPI + 原生 H5 + SQLite + jieba/BM25 + fastmcp（HTTP）。
+面向停车运营人员与车主的 H5 智能助手：知识库问答（带出处）、空位/营收查询、投诉工单。技术栈：Python 3.12 + FastAPI + 原生 H5 + SQLite + jieba/BM25 + fastembed 本地向量 + fastmcp（HTTP）。
 
 ## 二、怎么跑、怎么测
 
@@ -42,6 +42,7 @@ python scripts/check_all.py
 - 每月接口费用预算：一期 0（Mock 模型）；接真实模型后按 token 另算。
 - 每条回复长度上限：用户输入 2000 字；知识库片段每条约 220 字。
 - 知识库：≤50 份文档，单文件 ≤10MB，仅 UTF-8 的 `.md/.txt`。
+- 向量模型：`BAAI/bge-small-zh-v1.5`（约 95MB，首次启动下载）；加载失败自动退回 BM25。
 
 ## 六、本项目的自动检查
 
