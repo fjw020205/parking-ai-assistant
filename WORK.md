@@ -71,7 +71,7 @@ python scripts/check_all.py
 |---|---|---|---|
 | 公网访问 | 已用 tunnelmole 免费 HTTPS 隧道恢复（2026-12-05，`https://jxxmi4-ip-117-154-243-167.tunnelmole.net`，已验证公网登录与工具调用）；localhost.run 免费档被限速到 60 秒/请求后断线，cloudflared 匿名隧道仍报 `invalid UUID length: 0` | 否（临时可用） | 隧道进程随会话存续；正式演示前换 ngrok 静态域名或 Cloudflare 命名隧道 |
 | 手机端语音 | 录音上传 + 腾讯云一句话识别已真机通过（华为 Pura 70 Pro 自带浏览器，短句端到端 4.5 秒，转写 2.1 秒）；长句约 20 秒，瓶颈在上传 | 否 | 继续优化可选：换隧道或做流式识别（二期候选） |
-| 推 GitHub | 已推送公开仓库 https://github.com/fjw020205/parking-ai-assistant（main + v1.0.0 / v1.1.0 标签与 release） | 否 | 后续改动按版本打 tag 推送 |
+| 推 GitHub | 已推送公开仓库 https://github.com/fjw020205/parking-ai-assistant（main + v1.0.0 / v1.1.0 / v1.2.0 标签与 release） | 否 | 后续改动按版本打 tag 推送 |
 | 数据库迁移脚本 | 已提供 `scripts/migrate.py`：按 `PRAGMA user_version` 顺序执行，`--up` 前自动备份、失败整批回滚；当前版本 1，无待执行迁移 | 否 | 每次改表结构前新增一条迁移并先备份 |
 | 压测 | 已完成三轮 20 并发 × 60 秒真实模型压测：最近一轮 1343 请求、RPS 22.03、错误率 0、p95 1.90 秒、工具 p95 1.16 秒、工具成功率注入前/恢复后均 100%，详见 [压测报告](docs/压测报告.md) | 否 | 改检索、数据层或并发模型后重跑 |
 | 事件循环阻塞（已修） | 真实原因是每次模型调用重建 `httpx.AsyncClient`（同步建 SSL 上下文约 650–810ms）；已改为复用客户端，另把 `PRAGMA journal_mode=WAL` 移到初始化 | 否 | 已修；复测见压测报告第五节 |
