@@ -63,7 +63,7 @@ python scripts/check_all.py
 
 | 事项 | 现状 | 是否卡上线 | 计划 |
 |---|---|---|---|
-| 公网访问 | 已用 localhost.run 免费 HTTPS 隧道恢复（2026-12-05，`https://2d843fdfd58be7.app.lhr.life`，已验证公网登录与工具调用）；域名会轮换、免费档限速，进程结束即失效。cloudflared quick tunnel 报 `invalid UUID length: 0`（仍被限流），ngrok 二进制下载受限 | 否（临时可用） | 正式演示前换 ngrok 静态域名或 Cloudflare 命名隧道 |
+| 公网访问 | 已用 tunnelmole 免费 HTTPS 隧道恢复（2026-12-05，`https://jxxmi4-ip-117-154-243-167.tunnelmole.net`，已验证公网登录与工具调用）；localhost.run 免费档被限速到 60 秒/请求后断线，cloudflared 匿名隧道仍报 `invalid UUID length: 0` | 否（临时可用） | 隧道进程随会话存续；正式演示前换 ngrok 静态域名或 Cloudflare 命名隧道 |
 | 手机端语音授权 | 桌面 Chrome 已实测通过；手机端需 HTTPS 才能授权麦克风 | 否 | 公网恢复后补测 |
 | 推 GitHub | `v1.0.0`、`v1.1.0` 仅本地 | 否 | 确认后推送 |
 | 数据库迁移脚本 | 一期无迁移，表结构变更需人工处理并先备份 | 否（当前版本） | 表结构变更前补 |
