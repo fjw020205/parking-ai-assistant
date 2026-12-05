@@ -30,9 +30,10 @@ cloudflared tunnel --url http://127.0.0.1:8000
 ## 怎么测
 
 ```powershell
-python -m pytest tests -q                                     # 58 项单元/接口测试
+python -m pytest tests -q                                     # 62 项单元/接口测试
 python -m ruff check app scripts tests parking_assistant.py   # 风格检查
 python scripts/check_all.py                                   # 密钥扫描 + 越界检查 + 风格与测试
+python scripts/migrate.py --status                            # 数据库迁移状态；执行用 --up（自动先备份）
 ```
 
 ## 默认账号与数据在哪

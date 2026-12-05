@@ -125,6 +125,11 @@ def init_db() -> None:
         # WAL 是持久化设置，初始化时执行一次即可；每次连接都执行会争抢排他锁
         conn.execute("PRAGMA journal_mode=WAL")
         conn.executescript(SCHEMA)
+        # 全新库（或旧库）没有版本标记时，视为已具备当前完整表结构
+        if int(conn.execute("PRAGMA user_version").fetchone()[0]) == 0:
+            from app import migrations
+
+            conn.execute(f"PRAGMA user_version={migrations.LATEST_VERSION}")
 
 
 def execute(sql: str, params: Iterable[Any] = ()) -> int:

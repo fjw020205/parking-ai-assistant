@@ -19,6 +19,9 @@ python -m pytest tests -q
 # 只跑单个测试
 python -m pytest tests/test_chat.py::test_multi_turn_pronoun_uses_last_lot -q
 
+# 查看数据库迁移状态（表结构变更后先 --status 再 --up）
+python scripts/migrate.py --status
+
 # 风格检查 / 一键自动检查
 python -m ruff check app scripts tests parking_assistant.py
 python scripts/check_all.py
@@ -52,7 +55,7 @@ python scripts/check_all.py
 | 检查全绿 | `python scripts/check_tests.py`（ruff + pytest） |
 | 越界提示 | `python scripts/check_scope.py`（解析 spec.md 任务卡范围） |
 | 一键执行 | `python scripts/check_all.py` |
-| 数据库迁移 | 一期不做迁移脚本（T1 欠债），表结构变更需人工处理并备份 |
+| 数据库迁移 | `python scripts/migrate.py --status`；执行 `--up`（执行前自动备份，失败整批回滚），表结构变更必须新增版本 |
 | 权限校验 | 所有业务接口经 `auth.authed`；`tests/test_*` 中有未登录 401 用例 |
 
 ## 七、这个项目反复踩过的坑
@@ -66,7 +69,7 @@ python scripts/check_all.py
 | 公网访问 | 已用 tunnelmole 免费 HTTPS 隧道恢复（2026-12-05，`https://jxxmi4-ip-117-154-243-167.tunnelmole.net`，已验证公网登录与工具调用）；localhost.run 免费档被限速到 60 秒/请求后断线，cloudflared 匿名隧道仍报 `invalid UUID length: 0` | 否（临时可用） | 隧道进程随会话存续；正式演示前换 ngrok 静态域名或 Cloudflare 命名隧道 |
 | 手机端语音授权 | 桌面 Chrome 已实测通过；手机端需 HTTPS 才能授权麦克风 | 否 | 公网恢复后补测 |
 | 推 GitHub | 已推送公开仓库 https://github.com/fjw020205/parking-ai-assistant（main + v1.0.0 / v1.1.0 标签与 release） | 否 | 后续改动按版本打 tag 推送 |
-| 数据库迁移脚本 | 一期无迁移，表结构变更需人工处理并先备份 | 否（当前版本） | 表结构变更前补 |
+| 数据库迁移脚本 | 已提供 `scripts/migrate.py`：按 `PRAGMA user_version` 顺序执行，`--up` 前自动备份、失败整批回滚；当前版本 1，无待执行迁移 | 否 | 每次改表结构前新增一条迁移并先备份 |
 | 压测 | 已完成三轮 20 并发 × 60 秒真实模型压测：最近一轮 1343 请求、RPS 22.03、错误率 0、p95 1.90 秒、工具 p95 1.16 秒、工具成功率注入前/恢复后均 100%，详见 [压测报告](docs/压测报告.md) | 否 | 改检索、数据层或并发模型后重跑 |
 | 事件循环阻塞（已修） | 真实原因是每次模型调用重建 `httpx.AsyncClient`（同步建 SSL 上下文约 650–810ms）；已改为复用客户端，另把 `PRAGMA journal_mode=WAL` 移到初始化 | 否 | 已修；复测见压测报告第五节 |
 | 工具 p95 未达 3 秒（已修） | 根因是事件循环上每轮 6–8 次同步 SQLite 连接与提交；已加 `asyncio.to_thread` 异步包装并把对话链路 await 化，复测工具 p95 1.16 秒 | 否 | 已修；复测见压测报告第五节「第三轮复测」 |
