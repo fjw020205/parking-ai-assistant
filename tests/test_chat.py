@@ -117,3 +117,32 @@ def test_model_timeout_returns_friendly_message(authed_client, monkeypatch):
     assert data["reply"] == MODEL_TIMEOUT_TEXT
     assert data["meta"]["type"] == "error"
     assert "Traceback" not in data["reply"]
+
+
+class _FakeResponse:
+    def raise_for_status(self) -> None:
+        return None
+
+    def json(self) -> dict:
+        return {"choices": [{"message": {"content": "回答"}}]}
+
+
+def test_openai_provider_reuses_http_client(monkeypatch):
+    """真实模型调用复用同一个客户端，避免每次重建 SSL 上下文阻塞事件循环。"""
+    created: list[dict] = []
+
+    class _FakeClient:
+        def __init__(self, **kwargs):
+            created.append(kwargs)
+
+        async def post(self, url, json=None, headers=None):
+            return _FakeResponse()
+
+    monkeypatch.setattr(llm.httpx, "AsyncClient", _FakeClient)
+    monkeypatch.setattr(llm, "_client", None)
+
+    provider = llm.OpenAIProvider()
+    hits = [SimpleNamespace(title="停车收费标准", content="每小时 8 元")]
+    assert asyncio.run(provider.answer("中央广场怎么收费", hits)) == "回答"
+    assert asyncio.run(provider.answer("中央广场怎么收费", hits)) == "回答"
+    assert len(created) == 1

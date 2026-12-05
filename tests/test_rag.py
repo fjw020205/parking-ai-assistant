@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
+import threading
+
 from app import rag
 
 
@@ -58,3 +61,55 @@ def test_vector_below_threshold_returns_empty(monkeypatch):
     monkeypatch.setattr(rag.embedder, "embed_query", lambda query: [1.0, 0.0])
 
     assert rag.retrieve("今天天气怎么样") == []
+
+
+def test_retrieve_async_runs_embedding_in_worker_thread(monkeypatch):
+    """异步检索把向量编码放到工作线程，避免阻塞事件循环。"""
+    rag.rebuild_index()
+    target = next(
+        index for index, item in enumerate(rag._index) if "道闸无法抬杆" in item["content"]
+    )
+    vectors = [[0.0, 1.0] for _ in rag._index]
+    vectors[target] = [1.0, 0.0]
+    monkeypatch.setattr(rag, "_vectors", vectors)
+    threads: list[str] = []
+
+    def fake_embed(query: str) -> list[float]:
+        threads.append(threading.current_thread().name)
+        return [1.0, 0.0]
+
+    monkeypatch.setattr(rag.embedder, "embed_query", fake_embed)
+
+    hits = asyncio.run(rag.retrieve_async("道闸抬不了杆怎么办"))
+
+    assert hits
+    assert "道闸" in hits[0].content
+    assert threads
+    assert threads[0] != threading.main_thread().name
+
+
+def test_rebuild_index_async_runs_in_worker_thread(monkeypatch):
+    rag.rebuild_index()
+    threads: list[str] = []
+
+    def fake_rebuild() -> None:
+        threads.append(threading.current_thread().name)
+
+    monkeypatch.setattr(rag, "rebuild_index", fake_rebuild)
+
+    asyncio.run(rag.rebuild_index_async())
+
+    assert threads
+    assert threads[0] != threading.main_thread().name
+
+
+def test_embedding_unavailable_falls_back_to_bm25(monkeypatch):
+    """编码不可用时检索仍走 BM25。"""
+    rag.rebuild_index()
+    monkeypatch.setattr(rag, "_vectors", [[1.0, 0.0] for _ in rag._index])
+    monkeypatch.setattr(rag.embedder, "embed_query", lambda query: None)
+
+    hits = rag.retrieve("中央广场停车场怎么收费")
+
+    assert hits
+    assert hits[0].title == "停车收费标准"

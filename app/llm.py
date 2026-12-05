@@ -36,6 +36,17 @@ class MockProvider:
         return f"根据《{heading}》的内容：\n{snippet}"
 
 
+_client: httpx.AsyncClient | None = None
+
+
+def _get_client() -> httpx.AsyncClient:
+    """复用同一个 HTTP 客户端：每次新建会同步重建 SSL 上下文，阻塞事件循环。"""
+    global _client
+    if _client is None:
+        _client = httpx.AsyncClient(timeout=settings.llm_timeout)
+    return _client
+
+
 class OpenAIProvider:
     """OpenAI 兼容的 Chat Completions 接口。"""
 
@@ -57,12 +68,11 @@ class OpenAIProvider:
             ],
         }
         headers = {"Authorization": f"Bearer {settings.llm_api_key}"}
-        async with httpx.AsyncClient(timeout=settings.llm_timeout) as client:
-            resp = await client.post(
-                f"{settings.llm_base_url}/chat/completions", json=payload, headers=headers
-            )
-            resp.raise_for_status()
-            data = resp.json()
+        resp = await _get_client().post(
+            f"{settings.llm_base_url}/chat/completions", json=payload, headers=headers
+        )
+        resp.raise_for_status()
+        data = resp.json()
         return data["choices"][0]["message"]["content"].strip()
 
 

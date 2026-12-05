@@ -251,6 +251,13 @@ def window_rate(records: list[dict], scenario: str, low: float, high: float) -> 
     return round(sum(1 for r in rows if r["outcome"] == "ok") / len(rows), 3)
 
 
+def window_p95(records: list[dict], scenario: str, low: float, high: float) -> float | None:
+    rows = [r for r in window_rows(records, scenario, low, high) if r["outcome"] == "ok"]
+    if not rows:
+        return None
+    return round(percentile([r["ms"] for r in rows], 95), 1)
+
+
 def summarize(
     records: list[dict],
     elapsed: float,
@@ -293,10 +300,13 @@ def summarize(
         recovery = {
             "before_tool_success": window_rate(records, "tool", 0, stopped),
             "before_tool_requests": len(window_rows(records, "tool", 0, stopped)),
+            "before_tool_p95_ms": window_p95(records, "tool", 0, stopped),
             "during_tool_success": window_rate(records, "tool", stopped, restarted),
             "during_tool_requests": len(window_rows(records, "tool", stopped, restarted)),
+            "during_tool_p95_ms": window_p95(records, "tool", stopped, restarted),
             "after_tool_success": window_rate(records, "tool", restarted, elapsed + 0.01),
             "after_tool_requests": len(window_rows(records, "tool", restarted, elapsed + 0.01)),
+            "after_tool_p95_ms": window_p95(records, "tool", restarted, elapsed + 0.01),
         }
 
     p95 = round(percentile(ok_latencies, 95), 1)
@@ -335,6 +345,11 @@ def summarize(
             "error_rate_under_1pct": error_rate < 0.01,
             "memory_delta_under_50mb": (memory.get("delta_mb", 0) < 50) if memory else None,
             "recovery_after_injection": recovery_ok,
+            "tool_p95_before_under_3s": (
+                recovery["before_tool_p95_ms"] < 3000
+                if recovery.get("before_tool_p95_ms") is not None
+                else None
+            ),
         },
     }
 

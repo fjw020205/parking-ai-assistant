@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import math
 import re
@@ -242,3 +243,13 @@ def retrieve(query: str, top_k: int = 3) -> list[Hit]:
         for index, score in sorted(fused.items(), key=lambda entry: entry[1], reverse=True)[:top_k]
     ]
     return _to_hits(items, ranked)
+
+
+async def retrieve_async(query: str, top_k: int = 3) -> list[Hit]:
+    """在线程池执行检索，避免向量编码阻塞事件循环。"""
+    return await asyncio.to_thread(retrieve, query, top_k)
+
+
+async def rebuild_index_async() -> None:
+    """在线程池重建索引，避免上传文档时阻塞其他请求。"""
+    await asyncio.to_thread(rebuild_index)

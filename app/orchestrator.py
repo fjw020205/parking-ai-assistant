@@ -180,7 +180,7 @@ async def _handle_knowledge(session_id: str, text: str, lots: list[str], fee_que
             )
 
     query = f"{lot} {text}" if lot and lot not in text else text
-    hits = rag.retrieve(query)
+    hits = await rag.retrieve_async(query)
     if not hits:
         return _finish(session_id, FALLBACK_TEXT, {"type": "fallback"})
 

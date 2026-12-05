@@ -71,7 +71,7 @@ async def upload_doc(_: auth.authed, file: UploadFile = File(...)):
         [(doc_id, seq, chunk) for seq, chunk in enumerate(chunks, start=1)],
     )
     # 上传后立即重建索引，保证 5 秒内可检索
-    rag.rebuild_index()
+    await rag.rebuild_index_async()
 
     row = db.query_one(
         "SELECT d.id, d.filename, d.title, d.size, d.created_at, "
