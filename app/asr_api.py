@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import time
 
 from fastapi import APIRouter, HTTPException, Request
@@ -10,6 +11,7 @@ from app import asr, auth
 from app.config import settings
 
 router = APIRouter()
+logger = logging.getLogger("parking.asr")
 
 
 @router.post("/api/asr")
@@ -27,5 +29,7 @@ async def transcribe_audio(request: Request, _: auth.authed):
         text = await asr.transcribe(raw)
     except asr.AsrError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
-    return {"text": text, "elapsed_ms": int((time.perf_counter() - started) * 1000)}
+    elapsed_ms = int((time.perf_counter() - started) * 1000)
+    logger.info("ASR 转写完成 %d 字节，服务端耗时 %d ms", len(raw), elapsed_ms)
+    return {"text": text, "elapsed_ms": elapsed_ms}
 
