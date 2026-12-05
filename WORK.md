@@ -22,6 +22,9 @@ python -m pytest tests/test_chat.py::test_multi_turn_pronoun_uses_last_lot -q
 # 查看数据库迁移状态（表结构变更后先 --status 再 --up）
 python scripts/migrate.py --status
 
+# 推 GitHub（本机代理不可用时用这行；schannel 握手失败也用它）
+git -c http.proxy= -c https.proxy= -c http.sslBackend=openssl push
+
 # 风格检查 / 一键自动检查
 python -m ruff check app scripts tests parking_assistant.py
 python scripts/check_all.py

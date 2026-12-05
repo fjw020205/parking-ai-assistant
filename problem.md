@@ -2,6 +2,15 @@
 
 按时间倒序，最新在最上面。
 
+## 2026-12-05 · git push 连接 GitHub 失败（本地代理未启动 + schannel 握手不稳）
+
+- 编号：P-009 ｜ 类别：环境 ｜ 状态：已解决
+- 现象：`gh repo create` 建库成功，但随后 `git push` 报 `Failed to connect to github.com:443 over proxy 127.0.0.1 after 1 ms`；去掉代理后又间歇报 `schannel: failed to receive handshake` 与 `Recv failure: Connection was reset`，其中一次直接挂住直到超时。
+- 原因：全局 git 代理指向未启动的 `127.0.0.1:7890`；直连时 Windows schannel 的 TLS 握手不稳定。
+- 处理：推送时临时覆盖配置并改用 OpenSSL 后端：`git -c http.proxy= -c https.proxy= -c http.sslBackend=openssl push`，一次成功。
+- 预防：① 写进规则——推 GitHub 前先确认代理端口在监听，schannel 报错就换 OpenSSL 后端；② 写进 WORK.md 的常用命令。
+- 版本节点：27245a5
+
 ## 2026-12-05 · 20 并发下工具请求超时降级（事件循环被同步 SSL 上下文阻塞）
 
 - 编号：P-007 ｜ 类别：实现/性能 ｜ 状态：已解决
