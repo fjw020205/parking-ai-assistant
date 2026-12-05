@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 
 from fastapi import APIRouter, Query
@@ -17,6 +18,11 @@ def record(session_id: str | None, tool: str, args: dict, status: str, latency_m
         "VALUES (?, ?, ?, ?, ?, ?)",
         (session_id, tool, json.dumps(args, ensure_ascii=False)[:500], status, int(latency_ms), db.now_str()),
     )
+
+
+async def arecord(session_id: str | None, tool: str, args: dict, status: str, latency_ms: int) -> None:
+    """异步审计写入：落库放到工作线程，避免阻塞事件循环。"""
+    await asyncio.to_thread(record, session_id, tool, args, status, latency_ms)
 
 
 def recent(limit: int = 200) -> list[dict]:

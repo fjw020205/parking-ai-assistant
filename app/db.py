@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import sqlite3
 from collections.abc import Iterable
 from contextlib import contextmanager
@@ -145,3 +146,20 @@ def query_all(sql: str, params: Iterable[Any] = ()) -> list[sqlite3.Row]:
 def query_one(sql: str, params: Iterable[Any] = ()) -> sqlite3.Row | None:
     with get_conn() as conn:
         return conn.execute(sql, tuple(params)).fetchone()
+
+
+# 异步包装：SQLite 的 connect/commit/close 是同步阻塞的，放入工作线程避免卡住事件循环
+async def aexecute(sql: str, params: Iterable[Any] = ()) -> int:
+    return await asyncio.to_thread(execute, sql, params)
+
+
+async def aexecutemany(sql: str, rows: list[tuple]) -> None:
+    await asyncio.to_thread(executemany, sql, rows)
+
+
+async def aquery_all(sql: str, params: Iterable[Any] = ()) -> list[sqlite3.Row]:
+    return await asyncio.to_thread(query_all, sql, params)
+
+
+async def aquery_one(sql: str, params: Iterable[Any] = ()) -> sqlite3.Row | None:
+    return await asyncio.to_thread(query_one, sql, params)

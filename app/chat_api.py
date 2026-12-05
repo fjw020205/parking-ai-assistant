@@ -85,13 +85,13 @@ async def chat(body: ChatBody, _: auth.authed):
 
     session_id = body.session_id
     if session_id:
-        exists = db.query_one("SELECT id FROM sessions WHERE id = ?", (session_id,))
+        exists = await db.aquery_one("SELECT id FROM sessions WHERE id = ?", (session_id,))
         if exists is None:
             raise HTTPException(status_code=404, detail="会话不存在，请新建会话")
     else:
         session_id = uuid.uuid4().hex
         now = db.now_str()
-        db.execute(
+        await db.aexecute(
             "INSERT INTO sessions(id, title, created_at, updated_at) VALUES (?, '新会话', ?, ?)",
             (session_id, now, now),
         )

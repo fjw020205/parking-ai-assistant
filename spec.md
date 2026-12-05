@@ -281,6 +281,17 @@
 - 结果：总 p95 11.81 → 3.45 秒、RPS 3.31 → 12.14、错误率 0、工具注入前/恢复后成功率均 100%，验收 1–5 通过；工具 p95 仍为 5.16 秒（目标 ≤3 秒）未达成，根因转为 SQLite 同步 connect/commit，记为 P-008（不卡上线）。
 - 拆卡：10A 代码（异步包装、客户端复用、WAL 初始化）；10B 测试（test_rag 3 条 + test_chat 1 条）；10C 重跑压测与文档。
 
+### 卡 11（性能修复）数据层异步化
+- 范围：把对话链路（orchestrator / audit / tickets / chat_api）里每轮 6–8 次同步 SQLite 连接与提交移出事件循环，改为工作线程执行；不改表结构、不改接口返回、不改对话行为。
+- 允许改动：app/db.py、app/orchestrator.py、app/chat_api.py、app/audit.py、app/tickets.py、tests/test_db.py、tests/test_chat.py、scripts/load_test.py、docs/压测报告.md、docs/验证记录.md、docs/测试报告.md、WORK.md、problem.md、spec.md。
+- 验收：
+  1. 新增用例证明 `db.aexecute/aquery_one/aquery_all` 在工作线程执行，等待期间事件循环仍在推进；结果与同步调用一致。
+  2. 对话接口行为不变：全量测试与 20 条评测问题集通过。
+  3. 20 并发 × 60 秒同口径重跑：工具请求 p95 ≤ 3 秒（卡 10 遗留目标），总 p95 < 20 秒、错误率 < 1%、工具注入前/恢复后成功率 ≥ 90%。
+  4. ruff、密钥与越界检查通过；P-008 在 problem.md 中给出结论。
+- 不做：合并写事务（方案 B，仅在方案 A 未达标时再评估）、连接池、改 SQLite 为其他数据库、改检索与模型参数。
+- 拆卡：11A 数据层异步包装与调用点改造；11B 红转绿测试；11C 同口径压测与文档。
+
 ## 七、风险与假设
 
 1. 一期全部交付且只有两周，排期偏紧；任何一块延期都要在 problem.md 记录并说明影响。

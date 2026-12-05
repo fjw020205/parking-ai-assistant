@@ -41,21 +41,21 @@ def _has_any(text: str, words: tuple[str, ...]) -> bool:
     return any(word in text for word in words)
 
 
-def _last_lot(session_id: str) -> str:
-    row = db.query_one("SELECT last_lot FROM session_context WHERE session_id = ?", (session_id,))
+async def _last_lot(session_id: str) -> str:
+    row = await db.aquery_one("SELECT last_lot FROM session_context WHERE session_id = ?", (session_id,))
     return row["last_lot"] if row and row["last_lot"] else ""
 
 
-def _save_lot(session_id: str, lots: list[str]) -> None:
+async def _save_lot(session_id: str, lots: list[str]) -> None:
     """只在提到唯一停车场时记住上下文；同时提到多个时清空，避免猜错。"""
     if len(lots) == 1:
-        db.execute(
+        await db.aexecute(
             "INSERT INTO session_context(session_id, last_lot, updated_at) VALUES (?, ?, ?) "
             "ON CONFLICT(session_id) DO UPDATE SET last_lot = excluded.last_lot, updated_at = excluded.updated_at",
             (session_id, lots[0], db.now_str()),
         )
     elif len(lots) > 1:
-        db.execute(
+        await db.aexecute(
             "INSERT INTO session_context(session_id, last_lot, updated_at) VALUES (?, NULL, ?) "
             "ON CONFLICT(session_id) DO UPDATE SET last_lot = NULL, updated_at = excluded.updated_at",
             (session_id, db.now_str()),
@@ -87,23 +87,23 @@ def _has_pronoun(text: str) -> bool:
     return _has_any(text, ("它", "他", "这个", "那个", "该", "这家", "那家"))
 
 
-def _save_message(session_id: str, role: str, content: str, meta: dict | None) -> dict:
+async def _save_message(session_id: str, role: str, content: str, meta: dict | None) -> dict:
     now = db.now_str()
-    message_id = db.execute(
+    message_id = await db.aexecute(
         "INSERT INTO messages(session_id, role, content, meta_json, created_at) VALUES (?, ?, ?, ?, ?)",
         (session_id, role, content, json.dumps(meta, ensure_ascii=False) if meta else None, now),
     )
     return {"id": message_id, "role": role, "content": content, "meta": meta or {}, "created_at": now}
 
 
-def _finish(session_id: str, reply: str, meta: dict) -> dict:
-    message = _save_message(session_id, "assistant", reply, meta)
-    db.execute("UPDATE sessions SET updated_at = ? WHERE id = ?", (db.now_str(), session_id))
+async def _finish(session_id: str, reply: str, meta: dict) -> dict:
+    message = await _save_message(session_id, "assistant", reply, meta)
+    await db.aexecute("UPDATE sessions SET updated_at = ? WHERE id = ?", (db.now_str(), session_id))
     return {"session_id": session_id, "reply": reply, "meta": meta, "message": message}
 
 
 async def _handle_ticket(session_id: str, text: str) -> dict:
-    ticket = tickets.create_ticket(session_id, text)
+    ticket = await tickets.acreate_ticket(session_id, text)
     if ticket["duplicate"]:
         reply = f"您这条投诉已经受理过了，工单号 {ticket['ticket_no']}，无需重复提交。"
     else:
@@ -112,31 +112,31 @@ async def _handle_ticket(session_id: str, text: str) -> dict:
             f"已为您生成工单 {ticket['ticket_no']}，类型：{ticket['category']}，"
             f"状态：{ticket['status']}{extra}。我们会尽快处理，请保留工单号。"
         )
-    return _finish(session_id, reply, {"type": "ticket", "ticket": ticket})
+    return await _finish(session_id, reply, {"type": "ticket", "ticket": ticket})
 
 
 async def _handle_availability(session_id: str, text: str, lots: list[str]) -> dict:
     lot = lots[0] if lots else ""
     if not lot and _has_pronoun(text):
-        lot = _last_lot(session_id)
+        lot = await _last_lot(session_id)
     if not lot:
-        return _finish(
+        return await _finish(
             session_id,
             f"请问您想查询哪个停车场的空位？目前支持：{lot_names_text()}。",
             {"type": "clarification"},
         )
 
     result = await mcp_client.call_tool("get_available_spots", {"lot_name": lot})
-    audit.record(session_id, "get_available_spots", {"lot_name": lot}, result.status, result.latency_ms)
+    await audit.arecord(session_id, "get_available_spots", {"lot_name": lot}, result.status, result.latency_ms)
     if not result.ok:
-        return _finish(session_id, TOOL_ERROR_TEXT, {"type": "error", "tool": "get_available_spots"})
+        return await _finish(session_id, TOOL_ERROR_TEXT, {"type": "error", "tool": "get_available_spots"})
 
     data = result.data
     reply = (
         f"{data.get('lot_name', lot)}当前空余 {data.get('available', 0)} 个车位"
         f"（共 {data.get('total', 0)} 个），数据时间：{data.get('updated_at', '未知')}。"
     )
-    return _finish(
+    return await _finish(
         session_id,
         reply,
         {"type": "tool", "tool": "get_available_spots", "data": data},
@@ -145,9 +145,9 @@ async def _handle_availability(session_id: str, text: str, lots: list[str]) -> d
 
 async def _handle_revenue(session_id: str) -> dict:
     result = await mcp_client.call_tool("get_daily_revenue", {})
-    audit.record(session_id, "get_daily_revenue", {}, result.status, result.latency_ms)
+    await audit.arecord(session_id, "get_daily_revenue", {}, result.status, result.latency_ms)
     if not result.ok:
-        return _finish(session_id, TOOL_ERROR_TEXT, {"type": "error", "tool": "get_daily_revenue"})
+        return await _finish(session_id, TOOL_ERROR_TEXT, {"type": "error", "tool": "get_daily_revenue"})
 
     data = result.data
     try:
@@ -160,7 +160,7 @@ async def _handle_revenue(session_id: str) -> dict:
         f"共 {data.get('orders', 0)} 笔订单，较昨日 {change:+.1f}%。"
         "以上为模拟数据，仅供参考。"
     )
-    return _finish(
+    return await _finish(
         session_id,
         reply,
         {"type": "tool", "tool": "get_daily_revenue", "data": data},
@@ -171,9 +171,9 @@ async def _handle_knowledge(session_id: str, text: str, lots: list[str], fee_que
     lot = lots[0] if lots else ""
     if not lot and fee_question:
         if _has_pronoun(text):
-            lot = _last_lot(session_id)
+            lot = await _last_lot(session_id)
         if not lot:
-            return _finish(
+            return await _finish(
                 session_id,
                 f"请问您问的是哪个停车场？目前支持：{lot_names_text()}。",
                 {"type": "clarification"},
@@ -182,14 +182,14 @@ async def _handle_knowledge(session_id: str, text: str, lots: list[str], fee_que
     query = f"{lot} {text}" if lot and lot not in text else text
     hits = await rag.retrieve_async(query)
     if not hits:
-        return _finish(session_id, FALLBACK_TEXT, {"type": "fallback"})
+        return await _finish(session_id, FALLBACK_TEXT, {"type": "fallback"})
 
     try:
         answer = await llm.answer_with_timeout(query, hits)
     except TimeoutError:
-        return _finish(session_id, MODEL_TIMEOUT_TEXT, {"type": "error", "tool": "llm"})
+        return await _finish(session_id, MODEL_TIMEOUT_TEXT, {"type": "error", "tool": "llm"})
     except Exception:
-        return _finish(session_id, MODEL_ERROR_TEXT, {"type": "error", "tool": "llm"})
+        return await _finish(session_id, MODEL_ERROR_TEXT, {"type": "error", "tool": "llm"})
 
     sources = [
         {
@@ -202,7 +202,7 @@ async def _handle_knowledge(session_id: str, text: str, lots: list[str], fee_que
     ]
     best = sources[0]
     reply = f"{answer}\n\n出处：《{best['title']}》（{best['filename']}）"
-    return _finish(
+    return await _finish(
         session_id,
         reply,
         {"type": "kb", "sources": sources, "demo": settings.demo_mode},
@@ -210,26 +210,26 @@ async def _handle_knowledge(session_id: str, text: str, lots: list[str], fee_que
 
 
 async def handle_message(session_id: str, text: str) -> dict:
-    session = db.query_one("SELECT * FROM sessions WHERE id = ?", (session_id,))
+    session = await db.aquery_one("SELECT * FROM sessions WHERE id = ?", (session_id,))
     if session is None:
         raise ValueError("会话不存在")
 
     if session["title"] == "新会话":
-        count = db.query_one("SELECT COUNT(*) AS c FROM messages WHERE session_id = ?", (session_id,))
+        count = await db.aquery_one("SELECT COUNT(*) AS c FROM messages WHERE session_id = ?", (session_id,))
         if count and int(count["c"]) == 0:
-            db.execute(
+            await db.aexecute(
                 "UPDATE sessions SET title = ?, updated_at = ? WHERE id = ?",
                 (text[:20], db.now_str(), session_id),
             )
 
-    _save_message(session_id, "user", text, None)
-    db.execute("UPDATE sessions SET updated_at = ? WHERE id = ?", (db.now_str(), session_id))
+    await _save_message(session_id, "user", text, None)
+    await db.aexecute("UPDATE sessions SET updated_at = ? WHERE id = ?", (db.now_str(), session_id))
 
     lots = match_lots(text)
-    _save_lot(session_id, lots)
+    await _save_lot(session_id, lots)
 
     if _is_greeting(text):
-        return _finish(session_id, GREETING_TEXT, {"type": "help"})
+        return await _finish(session_id, GREETING_TEXT, {"type": "help"})
     if _is_ticket(text):
         return await _handle_ticket(session_id, text)
     if _is_revenue(text):

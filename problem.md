@@ -13,12 +13,12 @@
 
 ## 2026-12-05 · 修复后工具 p95 仍高于 3 秒
 
-- 编号：P-008 ｜ 类别：实现/性能 ｜ 状态：待修（不卡上线）
+- 编号：P-008 ｜ 类别：实现/性能 ｜ 状态：已解决
 - 现象：P-007 修复后工具成功率达到 100%，但注入前工具 p95 仍为 5.16 秒，高于 3 秒目标。
 - 原因：`py-spy` 显示主线程大量时间停在 `app/db.py` 的 `connect/commit/close`；每个对话请求约 6–8 次「新开连接 + 提交」同步执行在事件循环上，20 并发时拖慢 MCP 调用的调度。
-- 处理：本轮未改；已列入 WORK.md 欠债表。下一步改为线程内复用连接或按请求批量提交。
-- 预防：加进压测用例 —— 用 `scripts/load_test.py` 的 `before_tool_p95_ms` 作为回归指标，改数据层后必须重跑。
-- 版本节点：未发版
+- 处理：`app/db.py` 增加 `aexecute/aexecutemany/aquery_all/aquery_one`（`asyncio.to_thread` 包装），`app/orchestrator.py`、`app/chat_api.py` 的 async 链路全部 await 化，`app/audit.py` 增加 `arecord`、`app/tickets.py` 增加 `acreate_ticket`。复测：1343 请求、RPS 22.03、错误率 0、p95 1.90 秒，注入前工具 p95 1.16 秒（目标 ≤3 秒），工具成功率注入前/恢复后均 100%。
+- 预防：① 加进测试用例 —— `tests/test_db.py` 用慢连接证明等待期间事件循环仍在推进；② 加进压测用例 —— 改数据层后必须重跑 `scripts/load_test.py`，对比 `before_tool_p95_ms`；③ 写进规则 —— async 函数内禁止直接调用同步 `db.execute/query_*`。
+- 版本节点：v1.1.0 之后（未发版），见 `docs/压测报告.md` 第五节「第三轮复测」
 
 ## 2026-12-05 · 口语化问法检索不到知识库
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import math
 import re
@@ -85,6 +86,11 @@ def create_ticket(session_id: str, text: str) -> dict:
         ticket = _to_dict(row)
         ticket["duplicate"] = False
         return ticket
+
+
+async def acreate_ticket(session_id: str, text: str) -> dict:
+    """异步建单：查重与写入都在工作线程完成，避免阻塞事件循环。"""
+    return await asyncio.to_thread(create_ticket, session_id, text)
 
 
 def list_tickets(status: str | None = None, page: int = 1) -> dict:
