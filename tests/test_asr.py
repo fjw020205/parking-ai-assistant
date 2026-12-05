@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import asyncio
-import base64
 from types import SimpleNamespace
 
 import pytest
 
 from app import asr, asr_api
+
+WAV = {"Content-Type": "audio/wav"}
 
 
 def _fake_settings(enabled: bool = True) -> SimpleNamespace:
@@ -21,38 +22,29 @@ def _fake_settings(enabled: bool = True) -> SimpleNamespace:
     )
 
 
-def _b64(raw: bytes) -> str:
-    return base64.b64encode(raw).decode("ascii")
-
-
 def test_asr_requires_login(client):
-    resp = client.post("/api/asr", json={"audio": _b64(b"wav"), "format": "wav"})
+    resp = client.post("/api/asr", content=b"wav", headers=WAV)
     assert resp.status_code == 401
 
 
 def test_asr_disabled_returns_503(authed_client, monkeypatch):
     monkeypatch.setattr(asr_api, "settings", _fake_settings(enabled=False))
-    resp = authed_client.post("/api/asr", json={"audio": _b64(b"wav")})
+    resp = authed_client.post("/api/asr", content=b"wav", headers=WAV)
     assert resp.status_code == 503
     assert "未配置" in resp.json()["detail"]
 
 
-def test_asr_rejects_broken_base64(authed_client, monkeypatch):
-    monkeypatch.setattr(asr_api, "settings", _fake_settings())
-    resp = authed_client.post("/api/asr", json={"audio": "not-base64!!"})
-    assert resp.status_code == 400
-
-
 def test_asr_rejects_empty_audio(authed_client, monkeypatch):
     monkeypatch.setattr(asr_api, "settings", _fake_settings())
-    resp = authed_client.post("/api/asr", json={"audio": "", "format": "wav"})
+    resp = authed_client.post("/api/asr", content=b"", headers=WAV)
     assert resp.status_code == 400
 
 
 def test_asr_rejects_oversize_audio(authed_client, monkeypatch):
     monkeypatch.setattr(asr_api, "settings", _fake_settings())
-    payload = _b64(b"0" * (asr.MAX_AUDIO_BYTES + 10))
-    resp = authed_client.post("/api/asr", json={"audio": payload})
+    resp = authed_client.post(
+        "/api/asr", content=b"0" * (asr.MAX_AUDIO_BYTES + 10), headers=WAV
+    )
     assert resp.status_code == 400
     assert "太长" in resp.json()["detail"]
 
@@ -65,9 +57,11 @@ def test_asr_success_returns_text(authed_client, monkeypatch):
         return "中央广场停车场还有多少空位"
 
     monkeypatch.setattr(asr, "transcribe", fake_transcribe)
-    resp = authed_client.post("/api/asr", json={"audio": _b64(b"fake-wav")})
+    resp = authed_client.post("/api/asr", content=b"fake-wav", headers=WAV)
     assert resp.status_code == 200
-    assert resp.json()["text"] == "中央广场停车场还有多少空位"
+    body = resp.json()
+    assert body["text"] == "中央广场停车场还有多少空位"
+    assert isinstance(body["elapsed_ms"], int)
 
 
 def test_asr_upstream_error_returns_friendly_detail(authed_client, monkeypatch):
@@ -77,7 +71,7 @@ def test_asr_upstream_error_returns_friendly_detail(authed_client, monkeypatch):
         raise asr.AsrError("语音识别服务暂时不可用，请改用文字输入")
 
     monkeypatch.setattr(asr, "transcribe", fake_transcribe)
-    resp = authed_client.post("/api/asr", json={"audio": _b64(b"fake-wav")})
+    resp = authed_client.post("/api/asr", content=b"fake-wav", headers=WAV)
     assert resp.status_code == 502
     assert "改用文字" in resp.json()["detail"]
 

@@ -71,7 +71,7 @@ async def _call(wav_bytes: bytes) -> dict:
     body = {
         "ProjectId": 0,
         "SubServiceType": 2,
-        "EngSerViceType": "16k_zh",
+        "EngSerViceType": "8k_zh",
         "SourceType": 1,
         "VoiceFormat": "wav",
         "Data": data_b64,

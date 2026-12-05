@@ -397,7 +397,7 @@
       // 手机浏览器（华为自带浏览器等）没有可用的 Web Speech 服务，
       // 统一改为前端录音并上传，由服务端调腾讯云一句话识别转写。
       var MAX_MS = 30000;
-      var MAX_B64 = 2 * 1024 * 1024 * 1.4;
+      var MAX_BYTES = 2 * 1024 * 1024;
       var stream = null;
       var audioCtx = null;
       var source = null;
@@ -462,6 +462,20 @@
         return out;
       }
 
+      function trimSilence(samples, rate) {
+        var threshold = 0.01;
+        var pad = Math.floor(rate * 0.2);
+        var start = 0;
+        var end = samples.length;
+        for (var i = 0; i < samples.length; i++) {
+          if (Math.abs(samples[i]) > threshold) { start = Math.max(0, i - pad); break; }
+        }
+        for (var j = samples.length - 1; j >= 0; j--) {
+          if (Math.abs(samples[j]) > threshold) { end = Math.min(samples.length, j + pad); break; }
+        }
+        return end > start ? samples.subarray(start, end) : samples;
+      }
+
       function encodeWav(samples, rate) {
         var buffer = new ArrayBuffer(44 + samples.length * 2);
         var view = new DataView(buffer);
@@ -488,16 +502,6 @@
           offset += 2;
         }
         return buffer;
-      }
-
-      function toBase64(buffer) {
-        var bytes = new Uint8Array(buffer);
-        var binary = '';
-        var step = 0x8000;
-        for (var i = 0; i < bytes.length; i += step) {
-          binary += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
-        }
-        return btoa(binary);
       }
 
       function start() {
@@ -550,18 +554,21 @@
           hint.textContent = '没有录到声音，请重试或改用文字输入';
           return;
         }
-        var wav = toBase64(encodeWav(resample(samples, rate, 16000), 16000));
-        if (wav.length > MAX_B64) {
+        // 8k 单声道足够识别中文短语，体积是 16k 的一半，隧道上传更快
+        var pcm = trimSilence(resample(samples, rate, 8000), 8000);
+        var wav = encodeWav(pcm, 8000);
+        if (wav.byteLength > MAX_BYTES) {
           hint.textContent = '录音太长，请控制在 30 秒内';
           return;
         }
         busy = true;
         voiceBtn.disabled = true;
         hint.textContent = '正在识别…';
+        var startedAt = (window.performance && performance.now) ? performance.now() : Date.now();
         fetch('/api/asr', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ audio: wav, format: 'wav' })
+          headers: { 'Content-Type': 'audio/wav' },
+          body: wav
         }).then(function (resp) {
           return resp.json().catch(function () { return {}; }).then(function (data) {
             return { ok: resp.ok, data: data };
@@ -569,6 +576,11 @@
         }).then(function (result) {
           busy = false;
           voiceBtn.disabled = false;
+          if (window.console && console.info) {
+            var nowMs = (window.performance && performance.now) ? performance.now() : Date.now();
+            console.info('asr total=' + Math.round(nowMs - startedAt) + 'ms server=' +
+              (result.data && result.data.elapsed_ms) + 'ms bytes=' + wav.byteLength);
+          }
           if (!result.ok) {
             hint.textContent = (result.data && result.data.detail) || '语音识别失败，请改用文字输入';
             return;
