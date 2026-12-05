@@ -10,7 +10,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from app import audit, auth, chat_api, db, kb_api, tickets
+from app import asr_api, audit, auth, chat_api, db, kb_api, tickets
 from app.config import settings
 
 logger = logging.getLogger("parking")
@@ -41,6 +41,7 @@ app = FastAPI(title="智慧停车 AI 运营助手", version=settings.version, li
               docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(auth.router)
 app.include_router(chat_api.router)
+app.include_router(asr_api.router)
 app.include_router(tickets.router)
 app.include_router(kb_api.router)
 app.include_router(audit.router)

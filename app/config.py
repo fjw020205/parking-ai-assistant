@@ -49,6 +49,11 @@ class Settings:
     llm_base_url: str
     llm_model: str
     llm_timeout: float
+    asr_provider: str
+    asr_secret_id: str
+    asr_secret_key: str
+    asr_region: str
+    asr_timeout: float
     embedding_enabled: bool
     embedding_model: str
     embedding_min_score: float
@@ -59,6 +64,10 @@ class Settings:
     @property
     def demo_mode(self) -> bool:
         return self.llm_provider != "openai" or not self.llm_api_key
+
+    @property
+    def asr_enabled(self) -> bool:
+        return self.asr_provider == "tencent" and bool(self.asr_secret_id and self.asr_secret_key)
 
 
 def load_settings() -> Settings:
@@ -82,6 +91,11 @@ def load_settings() -> Settings:
         llm_base_url=os.getenv("PARKING_LLM_BASE_URL", "https://api.openai.com/v1").rstrip("/"),
         llm_model=os.getenv("PARKING_LLM_MODEL", "gpt-4o-mini"),
         llm_timeout=_env_float("PARKING_LLM_TIMEOUT", 20.0),
+        asr_provider=os.getenv("PARKING_ASR_PROVIDER", "tencent").strip().lower(),
+        asr_secret_id=os.getenv("PARKING_ASR_SECRET_ID", "").strip(),
+        asr_secret_key=os.getenv("PARKING_ASR_SECRET_KEY", "").strip(),
+        asr_region=os.getenv("PARKING_ASR_REGION", "ap-shanghai").strip(),
+        asr_timeout=_env_float("PARKING_ASR_TIMEOUT", 20.0),
         embedding_enabled=_env_bool("PARKING_EMBEDDING", True),
         embedding_model=os.getenv("PARKING_EMBEDDING_MODEL", "BAAI/bge-small-zh-v1.5"),
         embedding_min_score=_env_float("PARKING_EMBEDDING_MIN_SCORE", 0.5),

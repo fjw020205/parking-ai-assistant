@@ -25,7 +25,7 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 cloudflared tunnel --url http://127.0.0.1:8000
 ```
 
-语音输入要求 HTTPS 或 localhost；隧道地址变化后需重新打开页面授权麦克风。
+语音输入改为“录音上传 + 服务端转写”（腾讯云一句话识别），必须通过 HTTPS 或 localhost 访问才能用麦克风；未配置 `PARKING_ASR_*` 时接口返回“语音识别未配置”，文字输入不受影响。
 
 ## 怎么测
 
