@@ -19,18 +19,20 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 首次启动会加载本地向量模型 `BAAI/bge-small-zh-v1.5`（约 95MB，缓存在用户目录）；国内网络可先设置 `$env:HF_ENDPOINT="https://hf-mirror.com"`。不想下载或离线部署时设 `PARKING_EMBEDDING=off`，检索自动退回纯 BM25。
 
-公网演示用临时隧道指向 8000 端口，例如：
+公网演示用临时 HTTPS 隧道指向 8000 端口（手机麦克风必须 HTTPS）：
 
 ```powershell
-cloudflared tunnel --url http://127.0.0.1:8000
+npx --yes tunnelmole 8000
 ```
+
+隧道域名每次启动都会变化，正式演示前要重新测试登录与语音。
 
 语音输入改为“录音上传 + 服务端转写”（腾讯云一句话识别），必须通过 HTTPS 或 localhost 访问才能用麦克风；未配置 `PARKING_ASR_*` 时接口返回“语音识别未配置”，文字输入不受影响。
 
 ## 怎么测
 
 ```powershell
-python -m pytest tests -q                                     # 62 项单元/接口测试
+python -m pytest tests -q                                     # 70 项单元/接口测试
 python -m ruff check app scripts tests parking_assistant.py   # 风格检查
 python scripts/check_all.py                                   # 密钥扫描 + 越界检查 + 风格与测试
 python scripts/migrate.py --status                            # 数据库迁移状态；执行用 --up（自动先备份）
