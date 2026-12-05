@@ -402,17 +402,46 @@
         return;
       }
       var recognition = new Recognition();
+      var VOICE_TIMEOUT_MS = 8000;
       var recording = false;
+      var gotResult = false;
+      var timedOut = false;
+      var timer = null;
+
+      function clearTimer() {
+        if (timer !== null) {
+          clearTimeout(timer);
+          timer = null;
+        }
+      }
+
+      function stopRecording() {
+        recording = false;
+        voiceBtn.classList.remove('recording');
+      }
+
       recognition.lang = 'zh-CN';
       recognition.interimResults = false;
       recognition.maxAlternatives = 1;
 
       recognition.onstart = function () {
         recording = true;
+        gotResult = false;
+        timedOut = false;
         voiceBtn.classList.add('recording');
         hint.textContent = '正在听，请说话…';
+        // 部分手机浏览器在语音服务不可达时不会回调 result/error，靠超时兜底
+        clearTimer();
+        timer = setTimeout(function () {
+          timedOut = true;
+          stopRecording();
+          hint.textContent = '语音识别超时，请重试或改用文字输入';
+          try { recognition.abort(); } catch (err) { /* 已结束时忽略 */ }
+        }, VOICE_TIMEOUT_MS);
       };
       recognition.onresult = function (event) {
+        gotResult = true;
+        clearTimer();
         var text = event.results[0][0].transcript;
         input.value = input.value ? input.value + ' ' + text : text;
         input.focus();
@@ -420,21 +449,34 @@
         hint.textContent = '已识别文字，请确认后发送';
       };
       recognition.onerror = function (event) {
-        recording = false;
-        voiceBtn.classList.remove('recording');
+        clearTimer();
+        stopRecording();
+        if (timedOut) {
+          return;
+        }
         if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
           hint.textContent = '麦克风权限被拒绝，请改用文字输入';
+        } else if (event.error === 'network') {
+          hint.textContent = '语音服务连不上（网络受限），请改用文字输入';
         } else {
           hint.textContent = '语音识别失败，请重试或改用文字';
         }
       };
       recognition.onend = function () {
-        recording = false;
-        voiceBtn.classList.remove('recording');
+        clearTimer();
+        stopRecording();
+        if (timedOut) {
+          timedOut = false;
+          return;
+        }
+        if (!gotResult) {
+          hint.textContent = '没有识别到语音，请重试或改用文字输入';
+        }
+        gotResult = false;
       };
       voiceBtn.addEventListener('click', function () {
         if (recording) {
-          recognition.stop();
+          try { recognition.stop(); } catch (err) { /* 已结束时忽略 */ }
           return;
         }
         try { recognition.start(); } catch (err) { hint.textContent = '语音识别启动失败，请改用文字'; }
