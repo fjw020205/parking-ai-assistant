@@ -80,6 +80,7 @@ def health():
         "version": settings.version,
         "demo_mode": settings.demo_mode,
         "model": "mock" if settings.demo_mode else settings.llm_model,
+        "asr": settings.asr_provider if settings.asr_enabled else "off",
     }
 
 
