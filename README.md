@@ -15,7 +15,7 @@ python scripts/run_mcp.py
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-浏览器打开 <http://127.0.0.1:8000>，输入访问口令 `demo2026`（演示默认值）。
+浏览器打开 <http://127.0.0.1:8000>，输入访问口令（默认值见 `app/config.py` 的 `access_code`，本地演示可直接使用；对外演示前必须用环境变量 `PARKING_ACCESS_CODE` 改掉）。
 
 首次启动会加载本地向量模型 `BAAI/bge-small-zh-v1.5`（约 95MB，缓存在用户目录）；国内网络可先设置 `$env:HF_ENDPOINT="https://hf-mirror.com"`。不想下载或离线部署时设 `PARKING_EMBEDDING=off`，检索自动退回纯 BM25。
 
@@ -30,14 +30,14 @@ cloudflared tunnel --url http://127.0.0.1:8000
 ## 怎么测
 
 ```powershell
-python -m pytest tests -q                                     # 51 项单元/接口测试
+python -m pytest tests -q                                     # 58 项单元/接口测试
 python -m ruff check app scripts tests parking_assistant.py   # 风格检查
 python scripts/check_all.py                                   # 密钥扫描 + 越界检查 + 风格与测试
 ```
 
 ## 默认账号与数据在哪
 
-- 访问口令：`demo2026`，生产必须用环境变量 `PARKING_ACCESS_CODE` 覆盖。
+- 访问口令：`app/config.py` 中的演示默认值；生产必须用环境变量 `PARKING_ACCESS_CODE` 覆盖，不要沿用默认值。
 - 数据库：`data/parking.db`（SQLite，WAL 模式）。
 - 备份：`data/backups/parking-时间戳.db`，最多保留 7 份。
 - 知识库：首次启动写入 5 份占位文档（存数据库）；管理页 `/admin` 可上传 `.md/.txt`（≤10MB）。
